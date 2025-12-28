@@ -88,6 +88,13 @@
             opacity: 0.8;
         }
 
+        #download-btn {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+            height: fit-content;
+            align-self: center;
+        }
+
         /* Video Container */
         #video-container {
             width: 100%;
@@ -290,15 +297,6 @@
 
     <footer>
         <div class="footer-toggles">
-            <!-- Existing Auto Mode (retained as requested) -->
-            <div class="toggle-row">
-                <span class="footer-label">Auto Mode</span>
-                <label class="switch">
-                    <input type="checkbox" id="auto-mode-toggle" checked>
-                    <span class="slider"></span>
-                </label>
-            </div>
-            
              <!-- New: Voice -->
             <div class="toggle-row">
                 <span class="footer-label">Modern Voice</span>
@@ -308,14 +306,6 @@
                 </label>
             </div>
             
-             <!-- New: Model -->
-            <div class="toggle-row">
-                <span class="footer-label">Model (Llama 3.2 3B)</span>
-                <label class="switch">
-                    <input type="checkbox" id="model-toggle">
-                    <span class="slider"></span>
-                </label>
-            </div>
             <!-- New: Captions -->
             <div class="toggle-row">
                 <span class="footer-label">Captions</span>
@@ -324,9 +314,18 @@
                     <span class="slider"></span>
                 </label>
             </div>
+
+            <!-- New: Concessions -->
+            <div class="toggle-row">
+                <span class="footer-label">Allow Concessions</span>
+                <label class="switch">
+                    <input type="checkbox" id="concessions-toggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <button id="download-btn">Download Transcript</button>
         </div>
-        
-        <button id="download-btn">Download Transcript</button>
         
         <ul id="faq-list">
             <!-- FAQ Items will be injected here -->
@@ -346,10 +345,9 @@
         const downloadBtn = document.getElementById("download-btn");
         
         // Toggles
-        const autoModeToggle = document.getElementById("auto-mode-toggle");
         const voiceToggle = document.getElementById("voice-toggle");
-        const modelToggle = document.getElementById("model-toggle");
         const captionsToggle = document.getElementById("captions-toggle");
+        const concessionsToggle = document.getElementById("concessions-toggle");
 
         // Constants
         const CAT1_START = 0;
@@ -527,11 +525,17 @@
             isDebating = true;
             turn = 0;
             transcript = [];
+            
+            let systemPromptAddon = "";
+            if (concessionsToggle.checked) {
+                systemPromptAddon = " If you believe you have lost or your opponent has made a good point that invalidates your argument, you can concede by saying 'you win', 'i concede', or 'my opponent has convinced me'. It must be one of those exact phrases not an equivalent phrase.";
+            }
+
             cat1History = [
-                { role: "system", content: `You are participating in a debate. The topic is: "${topic}". You strictly AGREE with this topic and must defend it passionately. Your opponent will argue against you. Keep your responses short (max 2 sentences), punchy, and direct. Do not use markdown.` }
+                { role: "system", content: `You are participating in a debate. The topic is: "${topic}". You strictly AGREE with this topic and must defend it passionately. Your opponent will argue against you. Keep your responses short (max 2 sentences), punchy, and direct. Do not use markdown.${systemPromptAddon}` }
             ];
             cat2History = [
-                { role: "system", content: `You are participating in a debate. The topic is: "${topic}". You strictly DISAGREE with this topic and must attack it passionately. Your opponent will argue for it. Keep your responses short (max 2 sentences), punchy, and direct. Do not use markdown.` }
+                { role: "system", content: `You are participating in a debate. The topic is: "${topic}". You strictly DISAGREE with this topic and must attack it passionately. Your opponent will argue for it. Keep your responses short (max 2 sentences), punchy, and direct. Do not use markdown.${systemPromptAddon}` }
             ];
             
             let lastArgument = "";
@@ -572,19 +576,38 @@
                     // Speak and Animate
                     await speak(responseText, currentCat);
 
+                    // Check for concession
+                    if (concessionsToggle.checked) {
+                        const lowerText = responseText.toLowerCase();
+                        if (lowerText.includes("you win") || lowerText.includes("i concede") || lowerText.includes("my opponent has convinced me")) {
+                            isDebating = false;
+                            
+                            // Determine Winner
+                            const winnerCat = turn === 0 ? 'cat2' : 'cat1';
+                            const winnerHistory = turn === 0 ? cat2History : cat1History;
+                            
+                            // Prompt Winner for Victory Speech
+                            winnerHistory.push({ role: "user", content: "Your opponent has conceded! Say thank you and explain why you won the debate in one sentence." });
+                            
+                            const winReply = await engine.chat.completions.create({
+                                messages: winnerHistory,
+                                temperature: 0.8,
+                                max_tokens: 100,
+                            });
+                             
+                            const winText = winReply.choices[0].message.content;
+                            winnerHistory.push({ role: "assistant", content: winText });
+                            transcript.push(`${winnerCat === 'cat1' ? 'Cat 1' : 'Cat 2'} (Winner): ${winText}`);
+                            
+                            await speak(winText, winnerCat);
+                            break;
+                        }
+                    }
+
                 } catch (e) {
                     console.error("Generation Error", e);
                     statusEl.innerText = "Error during debate. Stopping.";
                     isDebating = false;
-                    break;
-                }
-
-                // Check Auto Mode
-                if (!autoModeToggle.checked) {
-                    statusEl.innerText = "Auto Mode paused. Click start to continue (not implemented fully, resetting).";
-                    isDebating = false; 
-                    // In a real app we might want to pause and wait for a "Next" click
-                    // But for now we just break loop
                     break;
                 }
 
@@ -596,8 +619,7 @@
             }
             
             startBtn.disabled = false;
-            startBtn.innerText = isDebating ? "Stop Debate" : "Start Debate"; // If we broke loop
-            if (!isDebating) startBtn.innerText = "Start Debate";
+            startBtn.innerText = "Start Debate"; 
         }
 
         startBtn.onclick = () => {
@@ -608,15 +630,6 @@
                 runDebate();
             }
         };
-
-        // Model Toggle
-        modelToggle.addEventListener('change', async (e) => {
-            const newModel = e.target.checked ? MODEL_HIGH : MODEL_DEFAULT;
-            if (newModel !== currentModel) {
-                currentModel = newModel;
-                await initEngine(currentModel);
-            }
-        });
 
         // Download Transcript
         downloadBtn.onclick = () => {
