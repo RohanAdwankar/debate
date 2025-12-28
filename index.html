@@ -326,6 +326,8 @@
             </div>
         </div>
         
+        <button id="download-btn">Download Transcript</button>
+        
         <ul id="faq-list">
             <!-- FAQ Items will be injected here -->
         </ul>
@@ -341,6 +343,7 @@
         const video = document.getElementById("debate-video");
         const subtitleOverlay = document.getElementById("subtitle-overlay");
         const faqList = document.getElementById("faq-list");
+        const downloadBtn = document.getElementById("download-btn");
         
         // Toggles
         const autoModeToggle = document.getElementById("auto-mode-toggle");
@@ -364,6 +367,7 @@
         let turn = 0; // 0 for Cat 1, 1 for Cat 2
         let cat1History = [];
         let cat2History = [];
+        let transcript = [];
         let currentSpeaker = null; // 'cat1' or 'cat2' or null
         let videoLoopFrameId = null;
 
@@ -522,6 +526,7 @@
             // Reset state
             isDebating = true;
             turn = 0;
+            transcript = [];
             cat1History = [
                 { role: "system", content: `You are participating in a debate. The topic is: "${topic}". You strictly AGREE with this topic and must defend it passionately. Your opponent will argue against you. Keep your responses short (max 2 sentences), punchy, and direct. Do not use markdown.` }
             ];
@@ -533,6 +538,7 @@
 
             startBtn.disabled = true;
             startBtn.innerText = "Debating...";
+            statusEl.innerText = "";
 
             while (isDebating) {
                 const currentCat = turn === 0 ? 'cat1' : 'cat2';
@@ -550,7 +556,6 @@
                 }
 
                 // Generate response
-                statusEl.innerText = `${currentCat === 'cat1' ? 'Cat 1' : 'Cat 2'} is thinking...`;
                 
                 try {
                     const reply = await engine.chat.completions.create({
@@ -562,9 +567,9 @@
                     const responseText = reply.choices[0].message.content;
                     currentHistory.push({ role: "assistant", content: responseText });
                     lastArgument = responseText;
+                    transcript.push(`${currentCat === 'cat1' ? 'Cat 1' : 'Cat 2'}: ${responseText}`);
                     
                     // Speak and Animate
-                    statusEl.innerText = `${currentCat === 'cat1' ? 'Cat 1' : 'Cat 2'} is speaking...`;
                     await speak(responseText, currentCat);
 
                 } catch (e) {
@@ -612,6 +617,21 @@
                 await initEngine(currentModel);
             }
         });
+
+        // Download Transcript
+        downloadBtn.onclick = () => {
+            if (transcript.length === 0) {
+                alert("No transcript available yet.");
+                return;
+            }
+            const blob = new Blob([transcript.join("\n\n")], { type: "text/plain" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "debate_transcript.txt";
+            a.click();
+            URL.revokeObjectURL(url);
+        };
 
         // FAQ Creation (Reuse from index.html)
         function createFAQItem(question, type) {
