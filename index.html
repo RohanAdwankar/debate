@@ -316,6 +316,14 @@
                     <span class="slider"></span>
                 </label>
             </div>
+            <!-- New: Captions -->
+            <div class="toggle-row">
+                <span class="footer-label">Captions</span>
+                <label class="switch">
+                    <input type="checkbox" id="captions-toggle" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
         </div>
         
         <ul id="faq-list">
@@ -338,6 +346,7 @@
         const autoModeToggle = document.getElementById("auto-mode-toggle");
         const voiceToggle = document.getElementById("voice-toggle");
         const modelToggle = document.getElementById("model-toggle");
+        const captionsToggle = document.getElementById("captions-toggle");
 
         // Constants
         const CAT1_START = 0;
@@ -434,7 +443,9 @@
 
                 // Update UI for speech
                 subtitleOverlay.innerText = text;
-                subtitleOverlay.classList.add('visible');
+                if (captionsToggle.checked) {
+                    subtitleOverlay.classList.add('visible');
+                }
                 
                 // Start Video for Persona
                 startVideoLoop(persona);
@@ -491,6 +502,17 @@
                 speechSynthesis.speak(utterance);
             });
         }
+
+        // Captions Toggle Listener
+        captionsToggle.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                if (currentSpeaker && subtitleOverlay.innerText) {
+                     subtitleOverlay.classList.add('visible');
+                }
+            } else {
+                subtitleOverlay.classList.remove('visible');
+            }
+        });
 
         // Debate Logic
         async function runDebate() {
