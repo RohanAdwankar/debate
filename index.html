@@ -305,7 +305,6 @@
 
     <footer>
         <div class="footer-toggles">
-             <!-- New: Voice -->
             <div class="toggle-row">
                 <span class="footer-label">Modern Voice</span>
                 <label class="switch">
@@ -314,7 +313,6 @@
                 </label>
             </div>
             
-            <!-- New: Captions -->
             <div class="toggle-row">
                 <span class="footer-label">Captions</span>
                 <label class="switch">
@@ -323,7 +321,6 @@
                 </label>
             </div>
 
-            <!-- New: Concessions -->
             <div class="toggle-row">
                 <span class="footer-label">Allow Concessions</span>
                 <label class="switch">
@@ -332,8 +329,6 @@
                 </label>
             </div>
 
-            <!-- New: Speed -->
-            <!-- New: Speed -->
             <div class="toggle-row">
                 <span class="footer-label">Speed</span>
                 <input type="number" id="speed-input" min="0.1" step="0.1" value="1.0">
@@ -341,10 +336,6 @@
 
             <button id="download-btn">Download Transcript</button>
         </div>
-        
-        <ul id="faq-list">
-            <!-- FAQ Items will be injected here -->
-        </ul>
     </footer>
 
     <script type="module">
@@ -474,12 +465,7 @@
                 const modern = voiceToggle.checked;
                 const speedMultiplier = parseFloat(speedInput.value);
                 
-                // Try to find distinct voices
-                // Cat 1 (Agree): Male/Lower pitch
-                // Cat 2 (Disagree): Female/Higher pitch or just different
-                
                 if (modern) {
-                    // Try to pick "Google" voices if available
                     const googleUS = voices.find(v => v.name.includes("Google US English"));
                     const googleUK = voices.find(v => v.name.includes("Google UK English Male"));
                     
@@ -661,41 +647,6 @@
             a.click();
             URL.revokeObjectURL(url);
         };
-
-        // FAQ Creation (Reuse from index.html)
-        function createFAQItem(question, type) {
-            const li = document.createElement("li");
-            li.className = "tree-item";
-            const content = document.createElement("div");
-            content.className = "item-content";
-            const icon = document.createElement("span");
-            icon.className = "toggle-icon";
-            icon.innerHTML = `<svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>`;
-            const span = document.createElement("span");
-            span.className = "item-text";
-            span.innerText = question;
-            content.appendChild(icon);
-            content.appendChild(span);
-            li.appendChild(content);
-
-            const answerDiv = document.createElement("div");
-            answerDiv.className = "faq-answer hidden";
-            
-            if (type === "text") {
-                answerDiv.innerText = "This works by compiling the LLM to WebGPU instructions using MLC LLM. The model runs entirely in your browser using your local GPU.";
-            } else if (type === "chat") {
-                 answerDiv.innerText = "Yes, you can talk to it, but right now it's busy debating itself!";
-            }
-
-            content.onclick = () => {
-                li.classList.toggle("expanded");
-                answerDiv.classList.toggle("hidden");
-            };
-            return li;
-        }
-
-        faqList.appendChild(createFAQItem("How is there an LLM on a Static Site?", "text"));
-        faqList.appendChild(createFAQItem("Can I talk to the LLM like normal?", "chat"));
 
         // Initial Load
         initEngine(currentModel);
