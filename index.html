@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>debate</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --text-color: #212529;
+            --accent-color: #000;
+            --border-color: #e9ecef;
+            --hover-color: #f1f3f5;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0; 
+            line-height: 1.5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 800px; /* Wider for video */
+            padding: 2rem;
+            flex: 1;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-weight: 700;
+            letter-spacing: -0.05em;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 0.75rem;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-color);
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: opacity 0.2s;
+            white-space: nowrap;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        button:hover:not(:disabled) {
+            opacity: 0.8;
+        }
+
+        /* Video Container */
+        #video-container {
+            width: 100%;
+            max-width: 640px;
+            aspect-ratio: 4/3; /* Adjust based on video.webm actual ratio if known, usually 4:3 or 16:9 */
+            background-color: #000;
+            margin-bottom: 1rem;
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Subtitle Overlay */
+        #subtitle-overlay {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            text-align: center;
+            color: white;
+            font-size: 1.25rem;
+            font-weight: 600;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            background-color: rgba(0,0,0,0.4);
+            padding: 10px;
+            border-radius: 4px;
+            min-height: 1.5em;
+            display: none; /* Hidden when empty */
+        }
+        
+        #subtitle-overlay.visible {
+            display: block;
+        }
+
+        #status {
+            font-size: 0.875rem;
+            color: #6c757d;
+            margin-bottom: 1rem;
+            text-align: center;
+            min-height: 1.5em;
+        }
+
+        /* Footer */
+        footer {
+            width: 100%;
+            background-color: #fff;
+            border-top: 1px solid var(--border-color);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            margin-top: auto;
+        }
+
+        .footer-toggles {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #212529; /* Black/Dark for active */
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(16px);
+        }
+
+        .footer-label {
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        /* FAQ Section */
+        #faq-list {
+            width: 100%;
+            max-width: 600px;
+            padding: 0;
+            margin: 0;
+            list-style: none;
+            border-top: 1px solid var(--border-color);
+            padding-top: 1rem;
+        }
+
+        .tree-item {
+            margin: 0.5rem 0;
+        }
+
+        .item-content {
+            display: flex;
+            align-items: center;
+            padding: 0.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.2s;
+        }
+
+        .item-content:hover {
+            background-color: var(--hover-color);
+        }
+
+        .toggle-icon {
+            margin-right: 0.5rem;
+            width: 12px;
+            height: 12px;
+            transition: transform 0.2s;
+            display: inline-block;
+            fill: currentColor;
+            opacity: 0.5;
+        }
+
+        .expanded > .item-content > .toggle-icon {
+            transform: rotate(90deg);
+        }
+
+        .item-text {
+            font-weight: 500;
+        }
+
+        .faq-answer {
+            padding: 0.5rem 0.5rem 0.5rem 2rem;
+            font-size: 0.9rem;
+            color: #495057;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <h1>debate</h1>
+        <div id="status">Initializing AI engine... (this may take a minute)</div>
+        
+        <div class="controls">
+            <input type="text" id="topic-input" value="Rust is the greatest language of all times and solves all problems." placeholder="Enter a debate topic...">
+            <button id="start-btn" disabled>Start Debate</button>
+        </div>
+
+        <div id="video-container">
+            <video id="debate-video" src="./video.webm" muted playsinline></video>
+            <div id="subtitle-overlay"></div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-toggles">
+            <!-- Existing Auto Mode (retained as requested) -->
+            <div class="toggle-row">
+                <span class="footer-label">Auto Mode</span>
+                <label class="switch">
+                    <input type="checkbox" id="auto-mode-toggle" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+             <!-- New: Voice -->
+            <div class="toggle-row">
+                <span class="footer-label">Modern Voice</span>
+                <label class="switch">
+                    <input type="checkbox" id="voice-toggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+             <!-- New: Model -->
+            <div class="toggle-row">
+                <span class="footer-label">Model (Llama 3.2 3B)</span>
+                <label class="switch">
+                    <input type="checkbox" id="model-toggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+        
+        <ul id="faq-list">
+            <!-- FAQ Items will be injected here -->
+        </ul>
+    </footer>
+
+    <script type="module">
+        import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+
+        // DOM Elements
+        const statusEl = document.getElementById("status");
+        const startBtn = document.getElementById("start-btn");
+        const topicInput = document.getElementById("topic-input");
+        const video = document.getElementById("debate-video");
+        const subtitleOverlay = document.getElementById("subtitle-overlay");
+        const faqList = document.getElementById("faq-list");
+        
+        // Toggles
+        const autoModeToggle = document.getElementById("auto-mode-toggle");
+        const voiceToggle = document.getElementById("voice-toggle");
+        const modelToggle = document.getElementById("model-toggle");
+
+        // Constants
+        const CAT1_START = 0;
+        const CAT1_END = 75; // 1:15
+        const CAT2_START = 75;
+        const CAT2_END = 151; // 2:31
+
+        const MODEL_DEFAULT = "Llama-3.2-1B-Instruct-q4f16_1-MLC";
+        const MODEL_HIGH = "Llama-3.2-3B-Instruct-q4f16_1-MLC";
+
+        // State
+        let engine;
+        let currentModel = MODEL_DEFAULT;
+        let isDebating = false;
+        let turn = 0; // 0 for Cat 1, 1 for Cat 2
+        let cat1History = [];
+        let cat2History = [];
+        let currentSpeaker = null; // 'cat1' or 'cat2' or null
+        let videoLoopFrameId = null;
+
+        // Video Control Logic
+        function startVideoLoop(speaker) {
+            currentSpeaker = speaker;
+            video.play().catch(e => console.log("Auto-play prevented", e));
+            
+            if (videoLoopFrameId) cancelAnimationFrame(videoLoopFrameId);
+            
+            const checkLoop = () => {
+                const t = video.currentTime;
+                
+                if (currentSpeaker === 'cat1') {
+                    if (t >= CAT1_END || t < CAT1_START) {
+                        video.currentTime = CAT1_START;
+                    }
+                } else if (currentSpeaker === 'cat2') {
+                    if (t >= CAT2_END || t < CAT2_START) {
+                        video.currentTime = CAT2_START;
+                    }
+                }
+                
+                videoLoopFrameId = requestAnimationFrame(checkLoop);
+            };
+            
+            // Initial jump
+            if (currentSpeaker === 'cat1' && (video.currentTime < CAT1_START || video.currentTime >= CAT1_END)) {
+                video.currentTime = CAT1_START;
+            } else if (currentSpeaker === 'cat2' && (video.currentTime < CAT2_START || video.currentTime >= CAT2_END)) {
+                video.currentTime = CAT2_START;
+            }
+            
+            checkLoop();
+        }
+
+        function stopVideo() {
+            video.pause();
+            if (videoLoopFrameId) cancelAnimationFrame(videoLoopFrameId);
+            currentSpeaker = null;
+        }
+
+        // Initialize Engine
+        async function initEngine(modelId) {
+            try {
+                startBtn.disabled = true;
+                statusEl.innerText = `Loading ${modelId}... (First load takes time)`;
+                
+                // Reload engine if exists
+                if (engine) {
+                    await engine.reload(modelId, {
+                        initProgressCallback: (p) => {
+                             statusEl.innerText = p.text;
+                        }
+                    });
+                } else {
+                    engine = await webllm.CreateMLCEngine(modelId, {
+                        initProgressCallback: (p) => {
+                            statusEl.innerText = p.text;
+                        }
+                    });
+                }
+                
+                statusEl.innerText = "Engine ready. Enter a topic and start.";
+                startBtn.disabled = false;
+            } catch (err) {
+                statusEl.innerText = "Error loading engine: " + err.message;
+                console.error(err);
+                startBtn.disabled = false; // Allow retry?
+            }
+        }
+
+        // TTS Logic
+        function speak(text, persona) {
+            return new Promise((resolve) => {
+                if (!text) { resolve(); return; }
+
+                // Update UI for speech
+                subtitleOverlay.innerText = text;
+                subtitleOverlay.classList.add('visible');
+                
+                // Start Video for Persona
+                startVideoLoop(persona);
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                
+                // Voice selection
+                const voices = speechSynthesis.getVoices();
+                const modern = voiceToggle.checked;
+                
+                // Try to find distinct voices
+                // Cat 1 (Agree): Male/Lower pitch
+                // Cat 2 (Disagree): Female/Higher pitch or just different
+                
+                if (modern) {
+                    // Try to pick "Google" voices if available
+                    const googleUS = voices.find(v => v.name.includes("Google US English"));
+                    const googleUK = voices.find(v => v.name.includes("Google UK English Male"));
+                    
+                    if (persona === 'cat1') {
+                         if (googleUK) utterance.voice = googleUK;
+                         utterance.pitch = 1.0;
+                         utterance.rate = 1.1;
+                    } else {
+                         if (googleUS) utterance.voice = googleUS;
+                         utterance.pitch = 1.1;
+                         utterance.rate = 1.1;
+                    }
+                } else {
+                    // "Old Robotic" style
+                    // Just default voice with pitch shift
+                    if (persona === 'cat1') {
+                        utterance.pitch = 0.8;
+                        utterance.rate = 0.9;
+                    } else {
+                        utterance.pitch = 1.2;
+                        utterance.rate = 1.1;
+                    }
+                }
+
+                utterance.onend = () => {
+                    stopVideo();
+                    subtitleOverlay.classList.remove('visible');
+                    resolve();
+                };
+                
+                utterance.onerror = (e) => {
+                    console.error("TTS Error", e);
+                    stopVideo();
+                    subtitleOverlay.classList.remove('visible');
+                    resolve();
+                };
+
+                speechSynthesis.speak(utterance);
+            });
+        }
+
+        // Debate Logic
+        async function runDebate() {
+            const topic = topicInput.value.trim();
+            if (!topic) return;
+
+            // Reset state
+            isDebating = true;
+            turn = 0;
+            cat1History = [
+                { role: "system", content: `You are participating in a debate. The topic is: "${topic}". You strictly AGREE with this topic and must defend it passionately. Your opponent will argue against you. Keep your responses short (max 2 sentences), punchy, and direct. Do not use markdown.` }
+            ];
+            cat2History = [
+                { role: "system", content: `You are participating in a debate. The topic is: "${topic}". You strictly DISAGREE with this topic and must attack it passionately. Your opponent will argue for it. Keep your responses short (max 2 sentences), punchy, and direct. Do not use markdown.` }
+            ];
+            
+            let lastArgument = "";
+
+            startBtn.disabled = true;
+            startBtn.innerText = "Debating...";
+
+            while (isDebating) {
+                const currentCat = turn === 0 ? 'cat1' : 'cat2';
+                const currentHistory = turn === 0 ? cat1History : cat2History;
+                const opponentLabel = "Your opponent said: ";
+                
+                // Add opponent's argument to history
+                if (lastArgument) {
+                    currentHistory.push({ role: "user", content: opponentLabel + lastArgument });
+                } else {
+                    // First turn for Cat 1
+                    if (turn === 0) {
+                        currentHistory.push({ role: "user", content: "Start your opening argument." });
+                    }
+                }
+
+                // Generate response
+                statusEl.innerText = `${currentCat === 'cat1' ? 'Cat 1' : 'Cat 2'} is thinking...`;
+                
+                try {
+                    const reply = await engine.chat.completions.create({
+                        messages: currentHistory,
+                        temperature: 0.8,
+                        max_tokens: 100,
+                    });
+                    
+                    const responseText = reply.choices[0].message.content;
+                    currentHistory.push({ role: "assistant", content: responseText });
+                    lastArgument = responseText;
+                    
+                    // Speak and Animate
+                    statusEl.innerText = `${currentCat === 'cat1' ? 'Cat 1' : 'Cat 2'} is speaking...`;
+                    await speak(responseText, currentCat);
+
+                } catch (e) {
+                    console.error("Generation Error", e);
+                    statusEl.innerText = "Error during debate. Stopping.";
+                    isDebating = false;
+                    break;
+                }
+
+                // Check Auto Mode
+                if (!autoModeToggle.checked) {
+                    statusEl.innerText = "Auto Mode paused. Click start to continue (not implemented fully, resetting).";
+                    isDebating = false; 
+                    // In a real app we might want to pause and wait for a "Next" click
+                    // But for now we just break loop
+                    break;
+                }
+
+                // Switch turn
+                turn = 1 - turn;
+                
+                // Small pause
+                await new Promise(r => setTimeout(r, 500));
+            }
+            
+            startBtn.disabled = false;
+            startBtn.innerText = isDebating ? "Stop Debate" : "Start Debate"; // If we broke loop
+            if (!isDebating) startBtn.innerText = "Start Debate";
+        }
+
+        startBtn.onclick = () => {
+            if (isDebating) {
+                isDebating = false; // Stop flag
+                startBtn.innerText = "Stopping...";
+            } else {
+                runDebate();
+            }
+        };
+
+        // Model Toggle
+        modelToggle.addEventListener('change', async (e) => {
+            const newModel = e.target.checked ? MODEL_HIGH : MODEL_DEFAULT;
+            if (newModel !== currentModel) {
+                currentModel = newModel;
+                await initEngine(currentModel);
+            }
+        });
+
+        // FAQ Creation (Reuse from index.html)
+        function createFAQItem(question, type) {
+            const li = document.createElement("li");
+            li.className = "tree-item";
+            const content = document.createElement("div");
+            content.className = "item-content";
+            const icon = document.createElement("span");
+            icon.className = "toggle-icon";
+            icon.innerHTML = `<svg viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>`;
+            const span = document.createElement("span");
+            span.className = "item-text";
+            span.innerText = question;
+            content.appendChild(icon);
+            content.appendChild(span);
+            li.appendChild(content);
+
+            const answerDiv = document.createElement("div");
+            answerDiv.className = "faq-answer hidden";
+            
+            if (type === "text") {
+                answerDiv.innerText = "This works by compiling the LLM to WebGPU instructions using MLC LLM. The model runs entirely in your browser using your local GPU.";
+            } else if (type === "chat") {
+                 answerDiv.innerText = "Yes, you can talk to it, but right now it's busy debating itself!";
+            }
+
+            content.onclick = () => {
+                li.classList.toggle("expanded");
+                answerDiv.classList.toggle("hidden");
+            };
+            return li;
+        }
+
+        faqList.appendChild(createFAQItem("How is there an LLM on a Static Site?", "text"));
+        faqList.appendChild(createFAQItem("Can I talk to the LLM like normal?", "chat"));
+
+        // Initial Load
+        initEngine(currentModel);
+
+        // Pre-load voices
+        window.speechSynthesis.getVoices();
+        
+    </script>
+</body>
+</html>
